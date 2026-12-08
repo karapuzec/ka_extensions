@@ -1,6 +1,6 @@
 4.1.1.35 (not released)
 - Mail: inline images of addInlineImage() are stored only in ka_inline_images (file, mime, name), not in $attachments.
-- Mail: MailInline::wrapRelated() is renamed to embedImagesToMultiparts(); the mail/smtp patches lost the inline skip and the mime/inline operations, the named-attachment file name stays.
+- Mail: MailInline::wrapRelated() is renamed to embedImagesToMultiparts(); it is called only for emails with an html part; the mail/smtp patches lost the inline skip and mime/inline operations.
 
 4.1.1.34
 - Document: addKaMeta(), getKaMeta(), addKaJsLabels(), getKaJsLabels() moved from OCMOD to the kamod child \extension\ka_extensions\SystemLibraryDocument (system/library/document.php).

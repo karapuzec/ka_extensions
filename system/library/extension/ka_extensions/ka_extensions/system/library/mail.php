@@ -15,8 +15,8 @@ class Mail extends \Mail {
 	// inline images added by addInlineImage(): [<content id> => ['file' => <file>, 'mime' => <image mime type>,
 	// 'name' => <file name>]]. They are not added to $attachments. The patched mail adaptors
 	// (mail/mail.php.xml, mail/smtp.php.xml) embed them with MailInline::embedImagesToMultiparts():
-	// image/* parts with 'Content-Disposition: inline' inside multipart/related with the html part, or
-	// inline image/* parts of multipart/mixed without an html part. Without them the email is built as before.
+	// image/* parts with 'Content-Disposition: inline' inside multipart/related with the html part.
+	// An email without an html part is sent without them.
 	protected $ka_inline_images = [];
 
 	public function addNamedAttachment($filename, $name) {
