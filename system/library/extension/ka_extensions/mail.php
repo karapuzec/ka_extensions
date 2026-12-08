@@ -15,6 +15,9 @@ class Mail {
 	public $mail;
 	public $sender;
 	public $data;
+	/*
+		@deprecated Images added to the email data as store image URLs: [<key> => <path under image/>]. Pass image URLs in the template data instead.
+	*/
 	public $images;
 	public $registry;
 	public $store_config;
@@ -128,7 +131,7 @@ class Mail {
 		$subject = $this->language->get($subject);
 		$logo = $this->store_config->get('config_logo');
 		if (is_file(DIR_IMAGE . $logo)) {
-			$this->images['logo'] = $logo;
+			$this->data['logo'] = $this->store_config->get('config_url') . 'image/' . $logo;
 		}
 		
 		$html = $text = '';
@@ -156,6 +159,7 @@ class Mail {
 		}
 		
 		if (!empty($this->images)) {
+			assert(!defined('KA_DEBUG_DEPRECATED'), "Mail::\$images is deprecated, pass image URLs in the template data; enabled 'Enclose images to emails' embeds store images.");
 			foreach ($this->images as $ik => $iv) {
 				$this->data[$ik] = $this->data['_images'][$ik] = $this->store_config->get('config_url') . 'image/' . $iv;
 			}

@@ -17,7 +17,7 @@ namespace extension\ka_extensions\ka_extensions;
 */
 class MailInline {
 
-	/*
+	/**
 		Wraps the first part of an OpenCart email (multipart/alternative of the text and html parts)
 		into multipart/related and appends the inline images to it.
 
@@ -70,7 +70,7 @@ class MailInline {
 		return $result;
 	}
 
-	/*
+	/**
 		Returns true when the setting 'Enclose images to emails' (ka_extensions_mail_images_are_enclosed)
 		is on: the store images in the html part of an email are embedded into the email.
 	*/
@@ -144,7 +144,7 @@ class MailInline {
 		return $result;
 	}
 
-	/*
+	/**
 		Replaces <img src="..."> of the html part with cid: links and adds the image files to the inline
 		images. All images are checked regardless of the host: the source file is looked for in the store
 		image directory by the 'image/' segment of the URL path. Images whose file is not found, and src
