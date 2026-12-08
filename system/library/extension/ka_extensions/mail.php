@@ -157,16 +157,8 @@ class Mail {
 		
 		if (!empty($this->images)) {
 			foreach ($this->images as $ik => $iv) {
-	      		if (!$this->config->get('ka_extensions_mail_images_are_enclosed')) {
-					$this->data[$ik] = $this->data['_images'][$ik] = $this->store_config->get('config_url') . 'image/' . $iv;
-	      		} else {
-			      	if (!empty($iv) && file_exists(DIR_IMAGE . $iv)) {
-			      		$filename = DIR_IMAGE . $iv;
-			      		$this->data[$ik] = $this->data['_images'][$ik] = 'cid:' . urlencode(basename($filename));
-						$this->mail->addAttachment($filename);
-				  	}
-				}
-		  	}
+				$this->data[$ik] = $this->data['_images'][$ik] = $this->store_config->get('config_url') . 'image/' . $iv;
+			}
 		}
 		
 		// load an html file

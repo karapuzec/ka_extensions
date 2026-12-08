@@ -6,10 +6,21 @@
 			$header .= 'Message-ID:]]></text>
 		</operation>
 		<operation type="replace">
+			<search><![CDATA[public function send() {]]></search>
+			<text><![CDATA[public function send() {
+
+		// ka-extensions: store images in the html part are enclosed to the email when the setting is on
+		$ka_inline_images = $this->ka_inline_images ?? [];
+		if (!empty($this->html) && \extension\ka_extensions\ka_extensions\MailInline::isEnabled()) {
+			$this->html = \extension\ka_extensions\ka_extensions\MailInline::encloseImages($this->html, $ka_inline_images);
+		}
+]]></text>
+		</operation>
+		<operation type="replace">
 			<search><![CDATA[foreach ($this->attachments as $attachment) {]]></search>
 			<text><![CDATA[// ka-extensions: inline images added by addInlineImage() are embedded in the email body
-			if (!empty($this->ka_inline_images) && !empty($this->html)) {
-				$message = \extension\ka_extensions\ka_extensions\MailInline::embedImagesToMultiparts($message, $boundary, $this->ka_inline_images);
+			if (!empty($ka_inline_images) && !empty($this->html)) {
+				$message = \extension\ka_extensions\ka_extensions\MailInline::embedImagesToMultiparts($message, $boundary, $ka_inline_images);
 			}
 			foreach ($this->attachments as $file_title => $attachment) {]]></text>
 		</operation>

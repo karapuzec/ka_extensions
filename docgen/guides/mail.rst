@@ -98,8 +98,9 @@ Ka Extensions settings:
 
 - **log emails** (``ka_extensions_log_emails``) - every email is written to ``ka_mail_log.log``
   in ``DIR_LOGS`` with the result;
-- **images are enclosed** (``ka_extensions_mail_images_are_enclosed``) - images are attached to the email
-  (``cid:``) instead of links to the store. The setting does not affect ``addInlineImage()``:
+- **images are enclosed** (``ka_extensions_mail_images_are_enclosed``) - the store images (URLs of the
+  ``image/`` directory of any store) in the html part of every email sent through the patched mail and smtp
+  adaptors are embedded into the email as inline images (``cid:``) instead of links to the store. The setting does not affect ``addInlineImage()``:
   inline images are always sent with ``cid:``.
 
 Errors
