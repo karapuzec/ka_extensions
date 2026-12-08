@@ -39,4 +39,5 @@ class_alias('\extension\ka_extensions\KaGlobal', '\KaGlobal');
 // the DB class extended by Ka Extensions (kamod puts it in place of system/library/db.php)
 require_once(KA_LIB_DIR . 'ka_extensions/system/library/db.php');
 
+require_once(dirname(__DIR__) . '/helpers/MimeMessage.php');
 require_once(__DIR__ . '/UnitTestCase.php');
