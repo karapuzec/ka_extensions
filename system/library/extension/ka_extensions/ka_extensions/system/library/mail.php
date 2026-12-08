@@ -12,9 +12,11 @@ class Mail extends \Mail {
 	// when true, exceptions of the send() method are logged and suppressed
 	protected $suppress_exceptions = true;
 
-	// inline images added by addInlineImage(): [<content id> => ['mime' => <image mime type>, 'name' => <file name>]].
-	// The patched mail adaptors (mail/mail.php.xml, mail/smtp.php.xml) send them as image/* parts with
-	// 'Content-Disposition: inline' inside multipart/related. Without them the email is built as before.
+	// inline images added by addInlineImage(): [<content id> => ['file' => <file>, 'mime' => <image mime type>,
+	// 'name' => <file name>]]. They are not added to $attachments. The patched mail adaptors
+	// (mail/mail.php.xml, mail/smtp.php.xml) embed them with MailInline::embedImagesToMultiparts():
+	// image/* parts with 'Content-Disposition: inline' inside multipart/related with the html part, or
+	// inline image/* parts of multipart/mixed without an html part. Without them the email is built as before.
 	protected $ka_inline_images = [];
 
 	public function addNamedAttachment($filename, $name) {
@@ -59,10 +61,13 @@ class Mail extends \Mail {
 			return false;
 		}
 
-		// the attachment key is the Content-ID of the part, the name is used in the name/filename headers
+		// the key is the Content-ID of the part, the name is used in the name/filename headers
 		$cid = static::generateCid($filename);
-		$this->addNamedAttachment($filename, $cid);
-		$this->ka_inline_images[$cid] = ['mime' => $mime, 'name' => $name];
+		$this->ka_inline_images[$cid] = [
+			'file' => $filename,
+			'mime' => $mime,
+			'name' => $name,
+		];
 
 		return true;
 	}
