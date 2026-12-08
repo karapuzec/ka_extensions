@@ -81,6 +81,70 @@ class MailInline {
 	}
 
 	/*
+		Returns the unique values of the src attributes of the <img> tags in the html. Src starting with
+		'cid:' or 'data:' are skipped.
+	*/
+	protected static function getImageSources($html) {
+
+		$sources = [];
+
+		preg_match_all('#<img\b[^>]*?\ssrc\s*=\s*(["\'])(.*?)\1#is', $html, $matches);
+		foreach ($matches[2] as $src) {
+			if ($src === '' || stripos($src, 'cid:') === 0 || stripos($src, 'data:') === 0) {
+				continue;
+			}
+			if (!in_array($src, $sources, true)) {
+				$sources[] = $src;
+			}
+		}
+
+		return $sources;
+	}
+
+	/*
+		Returns the local file of an image src (the real path), or '' when the file is not found.
+
+		The source file is looked for in the store image directory by the 'image/' segment of the URL path
+		(at the path start or right after '/'): the rest of the path after every such segment is a candidate.
+	*/
+	protected static function getImageFile($url) {
+
+		$result = '';
+
+		$url = html_entity_decode($url, ENT_QUOTES, 'UTF-8');
+		$url = preg_replace('/[?#].*$/', '', $url);
+
+		$path = parse_url($url, PHP_URL_PATH);
+		if (!is_string($path)) {
+			return $result;
+		}
+		$path = urldecode($path);
+
+		$image_dir = realpath(DIR_IMAGE);
+		if ($image_dir === false) {
+			return $result;
+		}
+
+		$offset = 0;
+		while (($pos = strpos($path, 'image/', $offset)) !== false) {
+			$offset = $pos + strlen('image/');
+			if ($pos > 0 && $path[$pos - 1] !== '/') {
+				continue;
+			}
+
+			$file = realpath(DIR_IMAGE . substr($path, $offset));
+			if ($file === false || !is_file($file) || strpos($file, $image_dir . DIRECTORY_SEPARATOR) !== 0) {
+				continue;
+			}
+
+			$result = $file;
+			break;
+		}
+
+		return $result;
+	}
+
+	/*
 		Replaces <img src="..."> of the html part with cid: links and adds the image files to the inline
 		images. All images are checked regardless of the host: the source file is looked for in the store
 		image directory by the 'image/' segment of the URL path. Images whose file is not found, and src
@@ -98,61 +162,39 @@ class MailInline {
 			}
 		}
 
-		$enclose = function ($matches) use (&$inline_images, &$size) {
+		$sources = static::getImageSources($html);
+		foreach ($sources as $src) {
 
-			$src = html_entity_decode($matches[3], ENT_QUOTES, 'UTF-8');
-			if (stripos($src, 'cid:') === 0 || stripos($src, 'data:') === 0) {
-				return $matches[0];
+			$file = static::getImageFile($src);
+			if ($file === '') {
+				continue;
 			}
 
-			$src  = preg_replace('/[?#].*$/', '', $src);
-			$path = parse_url($src, PHP_URL_PATH);
-			if (!is_string($path)) {
-				return $matches[0];
-			}
-			$path = urldecode($path);
+			$cid = \extension\ka_extensions\Mail::generateCid($file);
+			if (!isset($inline_images[$cid])) {
 
-			// candidates: the path after every 'image/' segment (at the path start or right after '/')
-			$image_dir = realpath(DIR_IMAGE);
-			$offset    = 0;
-			while ($image_dir !== false && ($pos = strpos($path, 'image/', $offset)) !== false) {
-				$offset = $pos + strlen('image/');
-				if ($pos > 0 && $path[$pos - 1] !== '/') {
+				$info = @getimagesize($file);
+				$mime = !empty($info['mime']) ? $info['mime'] : '';
+				if (!in_array($mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true)) {
 					continue;
 				}
 
-				$file = DIR_IMAGE . substr($path, $offset);
-				$real = realpath($file);
-				if ($real === false || !is_file($real) || strpos($real, $image_dir . DIRECTORY_SEPARATOR) !== 0) {
+				if ($size + filesize($file) > 5 * 1024 * 1024) {
 					continue;
 				}
+				$size += filesize($file);
 
-				$cid = \extension\ka_extensions\Mail::generateCid($file);
-				if (!isset($inline_images[$cid])) {
-					$info = @getimagesize($file);
-					$mime = !empty($info['mime']) ? $info['mime'] : '';
-					if (!in_array($mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true)) {
-						return $matches[0];
-					}
-
-					if ($size + filesize($file) > 5 * 1024 * 1024) {
-						return $matches[0];
-					}
-					$size += filesize($file);
-
-					$inline_images[$cid] = [
-						'file' => $file,
-						'mime' => $mime,
-						'name' => basename($file),
-					];
-				}
-
-				return $matches[1] . 'cid:' . $cid . $matches[2];
+				$inline_images[$cid] = [
+					'file' => $file,
+					'mime' => $mime,
+					'name' => basename($file),
+				];
 			}
 
-			return $matches[0];
-		};
+			$pattern = '#(<img\b[^>]*?\ssrc\s*=\s*(["\']))' . preg_quote($src, '#') . '\2#is';
+			$html = preg_replace($pattern, '${1}cid:' . $cid . '${2}', $html);
+		}
 
-		return preg_replace_callback('#(<img\b[^>]*?\ssrc\s*=\s*(["\']))(.*?)\2#is', $enclose, $html);
+		return $html;
 	}
 }
