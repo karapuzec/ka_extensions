@@ -39,4 +39,4 @@
 			$header .= 'X-Mailer: PHP]]></text>
 		</operation>
 	</changes>
-</kapatch>
+</kapatch>
