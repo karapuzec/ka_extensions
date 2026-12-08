@@ -19,14 +19,6 @@ abstract class MailTestCase extends LibraryTestCase {
 
 	protected $engine = '';
 
-	/*
-		The constructor of the platform class takes any arguments, PHPUnit then does not pass data sets
-		to the tests: the data providers of the mail tests need these three.
-	*/
-	public function __construct($name = null, array $data = [], $dataName = '') {
-		parent::__construct($name, $data, $dataName);
-	}
-
 	protected function setUp(): void {
 
 		// asserts are not compiled with zend.assertions = -1 (the production value), deprecated calls would pass silently

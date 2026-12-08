@@ -12,7 +12,7 @@ Tests of the Ka Extensions library for OpenCart 3 (tested on OpenCart 3.0.5.1, P
 
 The shared platform https://github.com/karapuzec/ka_oc3_testing (GPL-3.0) gives PHPUnit, the store setup and
 the integration base classes. `run.sh` clones it into `tests/platform` on the first run (pinned tag,
-`KA_TEST_PLATFORM_REF`, default `v1.0.0`; `KA_TEST_PLATFORM_GIT` for another url); `KA_TEST_PLATFORM_DIR`
+`KA_TEST_PLATFORM_REF`, default `v1.0.1`; `KA_TEST_PLATFORM_GIT` for another url); `KA_TEST_PLATFORM_DIR`
 points to another copy.
 The `tests/` folder is not packed (`exclude_files[] = 'tests/**'` in `manifest.ini`) and is closed for web
 access by `tests/.htaccess`.
