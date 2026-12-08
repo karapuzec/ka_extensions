@@ -47,7 +47,7 @@ class MailInline {
 		$related_parts = '';
 		$mixed_parts   = '';
 		foreach ($inline as $cid => $image) {
-			$image_part = self::buildImagePart($cid, $image, $eol);
+			$image_part = static::buildImagePart($cid, $image, $eol);
 			if ($image_part === '') {
 				continue;
 			}
@@ -63,10 +63,10 @@ class MailInline {
 		$alternative = $head . $eol . 'Content-Type: multipart/alternative;';
 
 		if (strpos($message, $alternative) === 0) {
-			return self::wrapIntoRelated($message, $boundary, $eol, $related_parts);
+			return static::wrapIntoRelated($message, $boundary, $eol, $related_parts);
 		}
 
-		return self::appendToMixed($message, $boundary, $eol, $mixed_parts);
+		return static::appendToMixed($message, $boundary, $eol, $mixed_parts);
 	}
 
 	/*
