@@ -81,32 +81,15 @@ class MailInline {
 	}
 
 	/*
-		Replaces the store image URLs in <img src="..."> of the html part with cid: links and adds the
-		image files to the inline images. Only URLs of the store image directory are replaced: a URL of
-		any store (config_url, config_ssl, the url and ssl of the store table) followed by 'image/'.
+		Replaces <img src="..."> of the html part with cid: links and adds the image files to the inline
+		images. All images are checked regardless of the host: the source file is looked for in the store
+		image directory by the 'image/' segment of the URL path. Images whose file is not found, and src
+		starting with 'cid:' or 'data:', are left as they are.
 		The same file is embedded once, images over 5 MB in total are left as URLs.
 
 		$inline_images - [<content id> => ['file' => <file>, 'mime' => <mime type>, 'name' => <file name>]]
 	*/
 	public static function encloseImages($html, &$inline_images) {
-
-		$registry = \KaGlobal::getRegistry();
-		$config   = $registry->get('config');
-
-		$urls = [$config->get('config_url'), $config->get('config_ssl')];
-
-		$query = $registry->get('db')->query("SELECT `url`, `ssl` FROM `" . DB_PREFIX . "store`");
-		foreach ($query->rows as $store) {
-			$urls[] = $store['url'];
-			$urls[] = $store['ssl'];
-		}
-
-		$prefixes = [];
-		foreach ($urls as $url) {
-			$url = rtrim(preg_replace('#^https?://#i', '', trim((string)$url)), '/') . '/';
-			$prefixes['http://' . $url . 'image/']  = true;
-			$prefixes['https://' . $url . 'image/'] = true;
-		}
 
 		$size = 0;
 		foreach ($inline_images as $image) {
@@ -115,23 +98,33 @@ class MailInline {
 			}
 		}
 
-		$enclose = function ($matches) use ($prefixes, &$inline_images, &$size) {
+		$enclose = function ($matches) use (&$inline_images, &$size) {
 
 			$src = html_entity_decode($matches[3], ENT_QUOTES, 'UTF-8');
+			if (stripos($src, 'cid:') === 0 || stripos($src, 'data:') === 0) {
+				return $matches[0];
+			}
 
-			foreach (array_keys($prefixes) as $prefix) {
-				if (stripos($src, $prefix) !== 0) {
+			$src  = preg_replace('/[?#].*$/', '', $src);
+			$path = parse_url($src, PHP_URL_PATH);
+			if (!is_string($path)) {
+				return $matches[0];
+			}
+			$path = urldecode($path);
+
+			// candidates: the path after every 'image/' segment (at the path start or right after '/')
+			$image_dir = realpath(DIR_IMAGE);
+			$offset    = 0;
+			while ($image_dir !== false && ($pos = strpos($path, 'image/', $offset)) !== false) {
+				$offset = $pos + strlen('image/');
+				if ($pos > 0 && $path[$pos - 1] !== '/') {
 					continue;
 				}
 
-				$path = substr($src, strlen($prefix));
-				$path = preg_replace('/[?#].*$/', '', $path);
-				$path = urldecode($path);
-
-				$file = DIR_IMAGE . $path;
+				$file = DIR_IMAGE . substr($path, $offset);
 				$real = realpath($file);
-				if ($real === false || strpos($real, realpath(DIR_IMAGE) . DIRECTORY_SEPARATOR) !== 0) {
-					return $matches[0];
+				if ($real === false || !is_file($real) || strpos($real, $image_dir . DIRECTORY_SEPARATOR) !== 0) {
+					continue;
 				}
 
 				$cid = \extension\ka_extensions\Mail::generateCid($file);

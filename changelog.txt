@@ -1,7 +1,7 @@
 4.1.1.35 (not released)
 - Mail: inline images of addInlineImage() are stored only in ka_inline_images (file, mime, name), not in $attachments.
 - Mail: MailInline::wrapRelated() is renamed to embedImagesToMultiparts(); it is called only for emails with an html part; the mail/smtp patches lost the inline skip and mime/inline operations.
-- Mail: with the setting 'Enclose images to emails' the patched mail/smtp adaptors replace the store image URLs in <img src> of the html part with cid: links and embed the images (MailInline::isEnabled(), encloseImages()).
+- Mail: setting 'Enclose images to emails': the patched mail/smtp adaptors replace <img src> with cid: when the file is found in the store image directory (URL path after 'image/', any host, no DB lookup).
 - Mail: \extension\ka_extensions\Mail::send() always passes the store image URLs (logo) to the templates; the old cid:basename + addAttachment() way of the setting is removed, the adaptors enclose these images now.
 
 4.1.1.34
