@@ -363,7 +363,7 @@ abstract class ADBTable {
 		Returns the fields except the primary keys, each field gets its 'code' (ControllerList::getFieldTitle()
 		builds the default title from it, the form fields use it as the field code).
 	*/
-	protected function getDataFields() {
+	protected function getMetaFields() {
 
 		$result = array();
 		foreach ($this->getFields() as $code => $field) {
@@ -383,7 +383,7 @@ abstract class ADBTable {
 	*/
 	public function hasFieldMeta($key) {
 
-		foreach ($this->getDataFields() as $field) {
+		foreach ($this->getMetaFields() as $field) {
 			if (isset($field[$key])) {
 				return true;
 			}
@@ -399,7 +399,7 @@ abstract class ADBTable {
 	*/
 	public function getListFields() {
 
-		$fields = $this->getDataFields();
+		$fields = $this->getMetaFields();
 		if (!$this->hasFieldMeta('list')) {
 			return $fields;
 		}
@@ -425,7 +425,7 @@ abstract class ADBTable {
 		}
 
 		$result = array();
-		foreach ($this->getDataFields() as $code => $field) {
+		foreach ($this->getMetaFields() as $code => $field) {
 			if (!empty($field['sort'])) {
 				$result[] = $code;
 			}
@@ -441,7 +441,7 @@ abstract class ADBTable {
 	public function getFilterFields() {
 
 		$result = array();
-		foreach ($this->getDataFields() as $code => $field) {
+		foreach ($this->getMetaFields() as $code => $field) {
 			if (!empty($field['filter'])) {
 				$result[$code] = $field;
 			}
@@ -485,7 +485,7 @@ abstract class ADBTable {
 	public function getFormFields() {
 
 		$result = array();
-		foreach ($this->getDataFields() as $code => $field) {
+		foreach ($this->getMetaFields() as $code => $field) {
 			if (isset($field['form']) && !$field['form']) {
 				continue;
 			}
