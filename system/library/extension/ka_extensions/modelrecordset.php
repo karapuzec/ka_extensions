@@ -366,10 +366,56 @@ abstract class ModelRecordset extends Model {
 	}
 
 	
+	/**
+		Deletes the records matching the given conditions.
+
+		The conditions are exact matches by the fields of the table. The query is built from getRecordsQB([]),
+		so the constant conditions of a child class are kept, and each found record is deleted
+		by its primary fields with deleteRecord().
+
+		@param array $where 'field' => 'value', every key must be a field of the table. Empty values are applied as they are.
+
+		@throws \Exception when $where is not an array, is empty, or contains a key that is not a field of the table.
+	*/
 	public function delete($where) {
-		$records = $this->getRecords($where);
+
+		$this->validateDeleteWhere($where);
+
+		$qb = $this->getRecordsQB(array());
+		foreach ($where as $field => $value) {
+			$qb->where(static::TABLE_ALIAS . '.`' . $field . '`', $value);
+		}
+
+		$records = $qb->query()->rows;
 		foreach ($records as $record) {
-			$this->deleteRecord($record);
+			$key_values = array();
+			foreach ($this->primary_fields as $pf) {
+				$key_values[$pf] = $record[$pf];
+			}
+			$this->deleteRecord($key_values);
+		}
+	}
+
+
+	/*
+		Checks the conditions of delete(): a non-empty array with the fields of the table only.
+	*/
+	protected function validateDeleteWhere($where) {
+
+		if (!is_array($where) || empty($where)) {
+			throw new \Exception('delete(): the conditions must be a non-empty array of table fields');
+		}
+
+		$tbl = $this->getTable();
+		$fields = $tbl->getFields();
+		if (empty($fields)) {
+			$fields = array();
+		}
+
+		foreach ($where as $field => $value) {
+			if (!array_key_exists($field, $fields)) {
+				throw new \Exception('delete(): unknown table field "' . $field . '"');
+			}
 		}
 	}
 
