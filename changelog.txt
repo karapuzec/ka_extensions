@@ -1,3 +1,8 @@
+4.1.1.36 (not released)
+- ModelRecordset::delete() deletes only by the fields of the table and throws an exception on an empty condition or an unknown field; deleteRecord() gets the primary keys only.
+- ADBTable::getFields() is abstract, every table class must declare its fields. getMetaFields() is removed and replaced by the protected getDataFields().
+- ADBTable: getStoreOptions() and getLanguageOptions() are removed; 'options' no longer accepts a closure, only an array or the name of a method of the table.
+
 4.1.1.35
 - Mail: inline images of addInlineImage() are stored only in ka_inline_images (file, mime, name), not in $attachments.
 - Mail: MailInline::wrapRelated() is renamed to embedImagesToMultiparts(); it is called only for emails with an html part; the mail/smtp patches lost the inline skip and mime/inline operations.
