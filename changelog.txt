@@ -1,6 +1,6 @@
 4.1.1.36 (not released)
 - ModelRecordset::delete() deletes only by the fields of the table and throws an exception on an empty condition or an unknown field; deleteRecord() gets the primary keys only.
-- ADBTable::getFields() is abstract, every table class must declare its fields..
+- ADBTable::getFields() is abstract, every table class must declare its fields.
 - ADBTable: getStoreOptions() and getLanguageOptions() are removed; 'options' no longer accepts a closure, only an array or the name of a method of the table.
 
 4.1.1.35
