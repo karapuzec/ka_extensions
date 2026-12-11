@@ -31,6 +31,10 @@ class TestPairTable extends ADBTable {
 
 class TestFreeTable extends ADBTable {
 	const TABLE_NAME = 'ka_test_free';
+
+	public function getFields() {
+		return array();
+	}
 }
 
 /**
