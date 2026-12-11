@@ -155,15 +155,32 @@ abstract class ADBTable {
 	}
 	
 	/**
-		Returns a list of fields from the table.
-		
-		This is an optional method redeclared in child classes. A user may work with any fields by default, but 
-		it is possible to restrict access by these fields only.
-		
+		Returns the fields of the table. Every child class must declare its fields, the primary keys are
+		marked with 'primary_key' => true. Only the declared fields are used by insert/update operations.
+
+		Field metadata for the default list and form pages (ControllerList, ControllerForm). All keys are
+		optional, a table without them works as before:
+
+		- 'list'   => true / false  - a column of the list (no field with 'list': all fields except primary keys)
+		- 'sort'   => true          - a sortable column (no field with 'sort': all list columns)
+		- 'filter' => 'like' | 'eq' | 'select' | 'date_range' - a filter of the list (none by default)
+		- 'form'   => false         - the field is not in the form
+		- 'title'  => text          - the title (default: the language string 'txt_title_<field>')
+		- 'format' => 'price' | 'date' | 'datetime' | 'enabled' - the value format in the list
+		- 'width'  => css width of the column, 'link' => 'edit' - the value links to the form
+		- 'type', 'required', 'max_length', 'options', 'default_value' - form field keys (TraitControllerForm),
+		  'type' is 'text' by default
+		- 'options' => value => text: the options of a select field in the form and of a 'select' filter, the
+		  list shows the text of the value. Options from the database: the name of a method of the table
+		  class or a closure, called when the options are needed (getOptions()), e.g.
+		  'store_id' => ['type' => 'select', 'options' => 'getStoreOptions', 'list' => true]
+
+		Example:
+			'name'       => ['type' => 'text', 'required' => true, 'list' => true, 'sort' => true, 'filter' => 'like', 'link' => 'edit'],
+			'status'     => ['type' => 'checkbox', 'default_value' => 1, 'list' => true, 'filter' => 'select', 'format' => 'enabled'],
+			'date_added' => ['form' => false, 'list' => true, 'sort' => true, 'format' => 'datetime', 'filter' => 'date_range'],
 	*/
-	public function getFields() {
-		return null;
-	}
+	abstract public function getFields();
 	
 	/**
 		returns an array of primary key fields from the db declaration table.
@@ -342,38 +359,14 @@ abstract class ADBTable {
 	}
 
 
-	/**
-		Field metadata for the default list and form pages (ControllerList, ControllerForm). All keys are
-		optional, a table without them works as before:
-
-		- 'list'   => true / false  - a column of the list (no field with 'list': all fields except primary keys)
-		- 'sort'   => true          - a sortable column (no field with 'sort': all list columns)
-		- 'filter' => 'like' | 'eq' | 'select' | 'date_range' - a filter of the list (none by default)
-		- 'form'   => false         - the field is not in the form
-		- 'title'  => text          - the title (default: the language string 'txt_title_<field>')
-		- 'format' => 'price' | 'date' | 'datetime' | 'enabled' - the value format in the list
-		- 'width'  => css width of the column, 'link' => 'edit' - the value links to the form
-		- 'type', 'required', 'max_length', 'options', 'default_value' - form field keys (TraitControllerForm),
-		  'type' is 'text' by default
-		- 'options' => value => text: the options of a select field in the form and of a 'select' filter, the
-		  list shows the text of the value. Options from the database: the name of a method of the table
-		  class or a closure, called when the options are needed (getOptions()), e.g.
-		  'store_id' => ['type' => 'select', 'options' => 'getStoreOptions', 'list' => true]
-
-		Example:
-			'name'       => ['type' => 'text', 'required' => true, 'list' => true, 'sort' => true, 'filter' => 'like', 'link' => 'edit'],
-			'status'     => ['type' => 'checkbox', 'default_value' => 1, 'list' => true, 'filter' => 'select', 'format' => 'enabled'],
-			'date_added' => ['form' => false, 'list' => true, 'sort' => true, 'format' => 'datetime', 'filter' => 'date_range'],
+	/*
+		Returns the fields except the primary keys, each field gets its 'code' (ControllerList::getFieldTitle()
+		builds the default title from it, the form fields use it as the field code).
 	*/
-	protected function getMetaFields() {
-
-		$fields = $this->getFields();
-		if (empty($fields)) {
-			return array();
-		}
+	protected function getDataFields() {
 
 		$result = array();
-		foreach ($fields as $code => $field) {
+		foreach ($this->getFields() as $code => $field) {
 			if (!empty($field['primary_key'])) {
 				continue;
 			}
@@ -390,7 +383,7 @@ abstract class ADBTable {
 	*/
 	public function hasFieldMeta($key) {
 
-		foreach ($this->getMetaFields() as $field) {
+		foreach ($this->getDataFields() as $field) {
 			if (isset($field[$key])) {
 				return true;
 			}
@@ -406,14 +399,19 @@ abstract class ADBTable {
 	*/
 	public function getListFields() {
 
-		$fields = $this->getMetaFields();
+		$fields = $this->getDataFields();
 		if (!$this->hasFieldMeta('list')) {
 			return $fields;
 		}
 
-		return array_filter($fields, function($field) {
-			return !empty($field['list']);
-		});
+		$result = array();
+		foreach ($fields as $code => $field) {
+			if (!empty($field['list'])) {
+				$result[$code] = $field;
+			}
+		}
+
+		return $result;
 	}
 
 
@@ -426,9 +424,14 @@ abstract class ADBTable {
 			return array_keys($this->getListFields());
 		}
 
-		return array_keys(array_filter($this->getMetaFields(), function($field) {
-			return !empty($field['sort']);
-		}));
+		$result = array();
+		foreach ($this->getDataFields() as $code => $field) {
+			if (!empty($field['sort'])) {
+				$result[] = $code;
+			}
+		}
+
+		return $result;
 	}
 
 
@@ -437,9 +440,14 @@ abstract class ADBTable {
 	*/
 	public function getFilterFields() {
 
-		return array_filter($this->getMetaFields(), function($field) {
-			return !empty($field['filter']);
-		});
+		$result = array();
+		foreach ($this->getDataFields() as $code => $field) {
+			if (!empty($field['filter'])) {
+				$result[$code] = $field;
+			}
+		}
+
+		return $result;
 	}
 
 
@@ -513,7 +521,7 @@ abstract class ADBTable {
 	public function getFormFields() {
 
 		$result = array();
-		foreach ($this->getMetaFields() as $code => $field) {
+		foreach ($this->getDataFields() as $code => $field) {
 			if (isset($field['form']) && !$field['form']) {
 				continue;
 			}
