@@ -171,9 +171,9 @@ abstract class ADBTable {
 		- 'type', 'required', 'max_length', 'options', 'default_value' - form field keys (TraitControllerForm),
 		  'type' is 'text' by default
 		- 'options' => value => text: the options of a select field in the form and of a 'select' filter, the
-		  list shows the text of the value. Options from the database: the name of a method of the table
-		  class or a closure, called when the options are needed (getOptions()), e.g.
-		  'store_id' => ['type' => 'select', 'options' => 'getStoreOptions', 'list' => true]
+		  list shows the text of the value. Options from the database: the name of a method declared in the
+		  child table class, called when the options are needed (getOptions()), e.g.
+		  'store_id' => ['type' => 'select', 'options' => 'getStoreList', 'list' => true]
 
 		Example:
 			'name'       => ['type' => 'text', 'required' => true, 'list' => true, 'sort' => true, 'filter' => 'like', 'link' => 'edit'],
@@ -452,8 +452,8 @@ abstract class ADBTable {
 
 
 	/**
-		Returns the options (value => text) of a field: the 'options' array of the metadata, the result of
-		the method of the table named in 'options' or of the closure. An empty array without options.
+		Returns the options (value => text) of a field: the 'options' array of the metadata or the result of
+		the method of the table named in 'options'. An empty array without options.
 		The result is kept for the object.
 	*/
 	public function getOptions($code) {
@@ -465,9 +465,7 @@ abstract class ADBTable {
 		$fields = $this->getFields();
 		$options = isset($fields[$code]['options']) ? $fields[$code]['options'] : array();
 
-		if ($options instanceof \Closure) {
-			$options = $options();
-		} elseif (is_string($options) && method_exists($this, $options)) {
+		if (is_string($options) && method_exists($this, $options)) {
 			$options = $this->$options();
 		}
 		if (!is_array($options)) {
@@ -475,40 +473,6 @@ abstract class ADBTable {
 		}
 
 		$this->_options[$code] = $options;
-
-		return $options;
-	}
-
-
-	/**
-		Options of the stores: store_id => name, the default store (0) first. For 'options' => 'getStoreOptions'.
-	*/
-	public function getStoreOptions() {
-
-		$options = array(0 => $this->_registry->get('config')->get('config_name'));
-
-		$qb = new QB();
-		$qb->select('store_id, name', 'store');
-		$qb->orderBy('store_id');
-		foreach ($qb->query()->rows as $row) {
-			$options[$row['store_id']] = $row['name'];
-		}
-
-		return $options;
-	}
-
-
-	/**
-		Options of the languages: language_id => name in the order of the languages. For 'options' => 'getLanguageOptions'.
-	*/
-	public function getLanguageOptions() {
-
-		$qb = new QB();
-		$qb->select('language_id, name', 'language');
-		$qb->orderBy('sort_order');
-		$qb->orderBy('name');
-
-		$options = array_column($qb->query()->rows, 'name', 'language_id');
 
 		return $options;
 	}

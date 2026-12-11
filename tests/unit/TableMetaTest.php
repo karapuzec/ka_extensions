@@ -28,7 +28,7 @@ class TestOptionsTable extends ADBTable {
 			'option_id' => array('primary_key' => true),
 			'kind'      => array('type' => 'select', 'options' => array(1 => 'One', 2 => 'Two'), 'list' => true),
 			'store_id'  => array('type' => 'select', 'options' => 'getTestOptions', 'list' => true, 'filter' => 'select'),
-			'color'     => array('type' => 'select', 'options' => function() { return array('r' => 'Red'); }),
+			'color'     => array('type' => 'select', 'options' => 'getColorOptions'),
 			'name'      => array('list' => true),
 			'bad'       => array('type' => 'select', 'options' => 'noSuchMethod'),
 		);
@@ -37,6 +37,10 @@ class TestOptionsTable extends ADBTable {
 	public function getTestOptions() {
 		$this->calls++;
 		return array(0 => 'Default', 5 => 'Second');
+	}
+
+	public function getColorOptions() {
+		return array('r' => 'Red');
 	}
 }
 
@@ -113,7 +117,7 @@ class TableMetaTest extends UnitTestCase {
 	}
 
 	/**
-		'options' of the metadata: an array, a method of the table, a closure; resolved once per object.
+		'options' of the metadata: an array or a method of the table; resolved once per object.
 	*/
 	public function testOptions() {
 		$tbl = new TestOptionsTable();
